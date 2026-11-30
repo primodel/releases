@@ -1,3 +1,81 @@
+## v10.1.0 — 2026-11-30
+
+## New
+
+- Administrators can read the health of each node's functions across the cluster through a new platform API.
+- Nodes now report the health of their disks, connections, route queues and stalled dependencies.
+- Node health now appears in a Nodes view and as badges on the routing screens, and notification targets can opt in to node-health alerts such as a full temp disk or a route queue that is not draining.
+- Agents and MCP clients can now read which routes and nodes are unhealthy, and why, for the routes they are allowed to see.
+- Credentials can be found, created and updated through MCP.
+
+## Improved
+
+- A node whose temp disk is full now hands its message-routing partitions to the other nodes and takes them back once the space is free.
+- Stylesheets in message routes now have limits on size, time and concurrency, which an administrator can change.
+- A stylesheet that is larger than 1 MB, or far more complex than usual, is refused with a message that says why.
+- A dead-lettered delivery is retried only while its binding still delivers what it was built from, and a bulk retry says which entries it refused and why.
+- All trigger entities of a view delivery binding must be in one data store.
+- A registered delivery schema marks a merged field as optional when it may be left out, so raising the classification of a source, or turning merging on, can pause a binding whose schema registry does not accept the change until you resume it.
+- A delivery whose metadata cannot be read for a moment waits and is sent later instead of being dead-lettered.
+- With validity periods, SQL Server now matches dates with sub-second precision in merged records.
+- When a server refuses a request, the error says which kind of authentication was sent and where.
+- Where an API key is sent is chosen from a list in HTTP steps.
+- Domain Owners and Integrators, Data Store Integrators and Routing Operators create and update the credentials they own; a system administrator is no longer needed.
+- Work is spread evenly over nodes whose names differ in one character, such as Kubernetes pods.
+
+## Fixed
+
+- on a three-replica NATS cluster, routing no longer loses, duplicates or reorders messages when a server is lost or cut off from the network. Crash safety requires `Routing:Nats:StreamReplicas` of 3 or 5; a single-replica stream may redeliver recently acknowledged messages after a server crash.
+- a routing partition hand-off no longer redelivers messages the previous owner had already acknowledged.
+- A node draining a recipient retry queue now picks up another queue whose owner died as soon as its lease lapses, instead of after finishing its current pass.
+- switching off trace-context propagation for a delivery protocol now also stops the trace header being sent on outgoing HTTP requests while telemetry is enabled.
+- A rendered data product that returns more rows than the row limit is now refused with a clear error instead of being served as a complete document, and JSON data product responses say when rows were left out.
+- A delivery binding receives only the changes of its own entity; it could also receive the changes of other entities in the same data store.
+- A delivery binding that starts from now, or is rewound to a point in time, no longer delivers older changes.
+- Reading the change log no longer skips rows in rare cases on PostgreSQL, or when more than 500 entities are bound on SQL Server.
+- Row policies that use a caller's attributes now apply to data products, table-valued functions and the query workbench, as they already did for records.
+- Leaving out the fields a receiver itself supplied also works for merged records on SQL Server.
+- Merging with validity periods works for entities with several key columns on PostgreSQL.
+- With validity periods, a merged (golden) record could be written with empty values when the end of another record's period was handled in the same batch. Recomputing the record, or a full rebuild, restores the values.
+- With validity periods, recomputing a merged record no longer adds a version and a delete event for a gap that has not changed.
+- When a period of a merged record is removed, the removal is now in the change log.
+- With validity periods, a merged record could keep a gap that ended too early after a neighbouring period was removed. It is corrected at the next recompute or a full run.
+- Recomputing a merged record whose period was removed could fail on PostgreSQL stores without the btree_gist extension.
+- Merged records with validity periods now accept numeric, date, time, money and flag keys on both databases, whatever the host's regional settings.
+- In the lake's silver tables, writing one period of an effective-dated record could remove another period of it. Existing tables of effective-dated or multi-source entities need to be dropped and exported again.
+- Lake deletes match keys of every common type, including decimals, dates and instants.
+- On PostgreSQL, removing rows by changing a table's mode is now in the change log.
+- Merged records kept with history now produce change events, so deliveries and other receivers hear of them.
+- On SQL Server, records with validity periods that start on microseconds, or before the year 1753, are now stored and closed correctly.
+- When a routing dependency is unavailable, messages with the same key keep their order once it is back.
+- A message that cannot be published to the next routing channel right away is held and published in order instead of being overtaken by newer messages.
+- A route whose aggregation limit is full no longer stops processing; messages that find no room within 30 seconds are moved to the dead letters.
+- A message that reaches a routing channel's maximum delivery attempts on NATS is always moved to the dead letters, also when the node handling it stops.
+- A stored API key is sent when an unsaved HTTP or SOAP step is tested or dry run; it was sent empty.
+- Client certificates forwarded by a trusted proxy work together with TLS offload.
+- A dead letter replayed soon after the message was first sent is delivered, and one that fails again keeps its new dead letter.
+- A message whose write takes longer than the redelivery timeout is no longer processed again while the write runs.
+- Messages made by a split keep their identity when the original is redelivered, so they are not delivered twice within the deduplication window.
+- Dates written to SQL Server targets keep their precision and may be earlier than 1753, and a date key finds its existing row.
+- An aggregated group is no longer lost when its publish fails, its node stops or its lane moves, and a redelivered message is counted once.
+
+## Security
+
+- A stylesheet that calls itself without end, or very deeply nested data, can no longer stop a server; the page or message fails instead.
+- The audit log is now only for holders of the audit permission. Domain Owners can no longer open it.
+- A delivery binding in full mode no longer receives a merged value whose source is classified above the binding's clearance; the field is left out of the message, or null in an Avro message, so receivers must allow for it to be missing.
+- A dead-lettered delivery is no longer retried when it holds a value its binding may not receive any more; rewind the binding to build it again.
+- Reading a credential's details requires permission on its owner or on a domain that may use it.
+- Changing a credential's token URL requires its secret to be entered again.
+- Messages waiting in an aggregated group are stored encrypted.
+
+**SBOM:** download from the [release page](https://github.com/primodel/releases/releases/tag/v10.1.0) — `primodel-10.1.0-linux-amd64.spdx.json` · `linux-arm64` · combined.
+
+**Signing key:** [`primodel.pub`](./primodel.pub) — verify offline (no Fulcio/Rekor access needed):
+```
+cosign verify --key primodel.pub ghcr.io/primodel/primodel:10.1.0
+```
+
 ## v10.0.0 — 2026-11-25
 
 ## Breaking
