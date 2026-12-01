@@ -1,3 +1,97 @@
+## v10.2.0 — 2026-12-01
+
+## New
+
+- Parameter values of governed queries are kept encrypted in the audit log, can be searched, and become unreadable when their key ages out (36 months by default).
+- Lookup endpoints let an API client look up records by key, with their own allowlist, clearance and limits.
+- A lake table can be rebuilt from the API or MCP without turning its export off.
+- Platform operators can list and discard delivery dead letters whose trigger entity was deleted.
+- API clients with a launcher can request a short-lived signed link that opens a data product's rendered page for a viewer, with a live switch to turn launches off.
+- Lookup endpoints answer reference data from a per-node cache kept current from the store's change stream; personal and other classified data is always read live.
+- Lookup endpoints are part of model as code: export, diff and deploy them with the rest of the model.
+
+## Improved
+
+- Rendered data products refuse unknown, missing or malformed parameters on POST and send stricter page headers.
+- A request that is too large or cut off is answered with the right status instead of an internal error.
+- JSON sources can read records inside arrays.
+- Deliveries and pipelines that read canonical data are not limited by row policies; only their clearance, filters and audiences limit them, and previews say so.
+- On a clustered NATS, every bucket and stream Primodel uses keeps the configured number of replicas, so losing one server no longer loses leases or checkpoints. With Routing:Nats:StreamReplicas above 1, upgrade every node before restarting one still on the old version.
+- Erasing a record answers 200 with a note instead of 204.
+- The change stream keeps messages for 7 days by default (Nats:ChangesMaxAge), and a retention set by hand on the NATS server is kept.
+- The query workbench shows SQL Server's own query plan.
+- A routing node that crashes or disappears is now logged, counted and shown in node health when its lanes are taken over.
+- Lookup endpoints authenticate API keys from a short-lived per-node cache; a revoked, disabled, expired or rotated key is refused within 5 seconds.
+- Change events of effective-dated records carry the reason for the change (moved-end, terminated, removed).
+
+## Fixed
+
+- A lake with nothing to do for hours no longer logs a warning every 15 seconds.
+- The OpenAPI document is available again.
+- On SQL Server, a record changed by hand while an ingest waits for it keeps the newest version's position in the change order.
+- An entity that data products, pipelines or lookups read can no longer be deleted, also not from the modelling canvas.
+- Saving a row policy on a store that lacks its helpers says what to do instead of failing.
+- A key made of several columns is no longer reported as a case collision when only one of its columns repeats.
+- Asking for quarantined records of one source returns only that source; filters that cannot apply are refused with a message.
+- Dates and instants in the lake's silver tables are typed, so ClickHouse and DuckDB read them. Existing tables need to be dropped and exported again.
+- Golden records appear once in the lake, and a late delete after a history collapse no longer removes the row that was kept.
+- Golden records with validity periods are no longer skipped for good when all their periods move, and the records they hold back for review are kept.
+- A golden record changed by hand while survivorship waits for it keeps the newest version's position in the change order, on both databases.
+- A row policy set that the data store refused is no longer recorded as applied, and concurrent saves leave the store with the recorded set.
+- On SQL Server, golden-record keys of decimals, floats, money and dates are written the same way on every server, so distinct keys no longer merge.
+- On a Postgres store reached as a superuser, survivorship pins can be read after a domain migration, and the restricted reader role keeps no wider access to the mdm schema than it needs.
+- Moving a domain to another data store keeps its survivorship pins.
+- Saving or approving row policies at the same time can no longer leave the data store with a different policy than the one recorded.
+- Migrating UTC date-and-time columns from SQL Server works on a server whose time zone is not UTC, and such defaults are no longer shifted by the server's zone.
+- A NATS routing message that cannot be decrypted is kept as a dead letter instead of being dropped, and a briefly unreachable key store no longer uses up a message's delivery attempts.
+- A message that fails in two routes keeps a dead letter for each route.
+- A message group that times out continues along its route, or along a timeout path the route author draws, instead of a shared channel.
+- A dead letter whose message was lost is marked as lost and cannot be replayed as an empty message.
+- A stylesheet that runs past its time limit is always reported as stopped, never as an unexpected timeout.
+- Late deletes in the lake's silver tables remove only their own copy of a row.
+- A failed or abandoned write to the file object store no longer crashes the server or replaces a good file with a truncated one.
+- A routing worker that lost its lane to another node no longer publishes its output, so a message is not delivered twice.
+- A routing worker that does not stop no longer holds up the other lanes of its route; it is reported in node health.
+- A message parked in a recipient's retry queue keeps its classification.
+- Replaying the dead letters of one message in two routes delivers both; one could be dropped as a duplicate.
+- Without NATS, routing and trigger deduplication no longer slow down as message volume grows.
+- A route dry run with a splitter feeding an aggregator completes every group.
+- A write to an object store that fails halfway no longer leaves a partial object behind.
+- A routing message that crashes its worker is dead-lettered after the channel's maximum attempts instead of being redelivered forever, on Kafka and NATS.
+- Messages that fail outside a step, or cannot be decrypted, are retried in order, so a newer message of the same key no longer passes them.
+- Every write, manual or bulk, announces its change durably, and the lake and subscribers end on the record's current state even when change events arrive late or out of order.
+- A broker that refuses part of a bulk change no longer causes other messages to be stored with the wrong content.
+- A lake node that lost its lease while paused can no longer overwrite the newer holder's commits.
+- An API key can be sent as a bearer token.
+- Data products and governed functions that use substring, left, right or overlay show those columns again to callers cleared for them.
+- Moved period ends, terminations, removed periods and superseded versions of effective-dated and History records now reach the lake and subscribers as change events, in order.
+- A hard delete of a History record removes all its versions from the lake.
+
+## Security
+
+- A caller who is refused a data product no longer causes any work on the data store.
+- A plugin built for another processor is refused before any of its code runs, and the data product OpenAPI document no longer plans on the store's privileged connection.
+- Refused unique and primary keys, and table-mode previews, no longer show values or keys the caller may not see.
+- Requests from API clients have a size limit that applies before authentication, and a client disabled while sending a request is refused.
+- A signed API request can be used once only, across all nodes, and repeated failed sign-ins from one address are limited.
+- A merged field is judged by the most sensitive source it can come from everywhere data leaves Primodel, not only by its own classification.
+- Data product calls from API clients are rate limited per client, and skipping a delivery dead letter needs authority over every domain it holds.
+- An erased record's classified key is kept in the audit log only as a keyed reference that ages out, never in a form that can be guessed.
+- Data store error messages that can quote a parameter's value are no longer written to logs or traces.
+- Record keys in URL paths no longer appear in traces or logs, and erasing a record leaves only its key in change events.
+- Erasing a record removes every version and every source of it from the lake.
+- An erasure is audited before anything is removed; if the audit cannot be written, nothing is erased.
+- Data classification of query results is derived from a typed query plan on both PostgreSQL and SQL Server, closing several cases where a sensitive column could be classified too low, and the SQL sandboxes refuse a query plan they cannot read.
+- Wrong API keys sent in a header or as a bearer token now count toward the authentication failure limit.
+- An allowlist API client name that matches more than one client is refused on import, for lookup endpoints and data products.
+
+**SBOM:** download from the [release page](https://github.com/primodel/releases/releases/tag/v10.2.0) — `primodel-10.2.0-linux-amd64.spdx.json` · `linux-arm64` · combined.
+
+**Signing key:** [`primodel.pub`](./primodel.pub) — verify offline (no Fulcio/Rekor access needed):
+```
+cosign verify --key primodel.pub ghcr.io/primodel/primodel:10.2.0
+```
+
 ## v10.1.0 — 2026-11-30
 
 ## New
