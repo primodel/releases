@@ -1,3 +1,156 @@
+## v10.3.0 — 2026-12-03
+
+## Breaking
+
+- `GET /api/data-products/{slug}/xml` and `GET /api/data-products/{slug}/html` are removed (they put parameters such as a patient id in the URL). Call `POST` on the same paths with the parameters in the body, or, for a browser or iframe, ask for a launch link with `POST /api/data-products/{slug}/launches` (launches stay off by default; turn them on with `Launch:Enabled`). A GET on the old paths now answers 404.
+- Rendered data product documents always wrap rows in a resultSet element, and a rendered data product without sort keys is refused on save and on render.
+- `POST /api/admin/audit/{id}/values` and `POST /api/admin/audit/value-search` require a `reason`.
+- Business keys are trimmed of leading as well as trailing whitespace, and an empty or whitespace-only key is rejected (a row error on ingest, 400 on manual create, an invalid key in record links).
+- Incremental SQL egress, including its preview, no longer delivers the bookmark column as a record field; flows that relied on it without a field-mapping step can select the column under another name or map it.
+- Webhook and SCIM delivery targets whose address is private, loopback, link-local or a cloud metadata address are refused when saved unless the host is allowlisted; metadata addresses can never be allowlisted. Existing targets are refused on their next edit.
+
+## New
+
+- Lookup endpoints set to the Replica cache mode keep their rows in memory on each node and answer key lookups without a database read.
+- Lookup endpoints can declare search fields and be searched by name, case- and accent-insensitively, for reference data that may be cached.
+- Entity-change receivers can omit fields owned by the source system they represent.
+- Delivery bindings and entity-change receivers can stop a record that keeps changing back and forth between source systems: its changes are parked, an alert is raised, and an Owner can release it.
+- Rendered data products (output format, stylesheet, frame ancestors) are part of model as code and can be authored through MCP.
+- Data products declare sort keys and can return several named result sets; rendered XML and HTML documents list each set in a declared order.
+- A Launch links settings page switches signed launch links on or off for the whole platform, for holders of launch administration.
+- Data product authors manage launchers in the editor and see each launcher's recent opens.
+- The audit log can show sealed values and search by value, each with a required reason recorded in the audit.
+- The data product editor has a Result sets tab for sort keys and child result sets, and the page preview shows every set in its declared order with the clearance the document needs.
+- Data product result sets can nest under a parent set, so a rendered document holds a master record with its child records inside it.
+- Model as code carries data product result sets, including nested sets, through export, import and diff.
+- Lookup endpoints have list and editor pages, with the reasons a call is served or refused and the faults nodes report.
+- Lookup endpoint pages show, per node, whether the endpoint's replica is serving, with its rows, size and last refresh.
+- HL7 v2 messages can be received and delivered over MLLP, acknowledged only once stored or delivered.
+- Rendered data products can be opened from another system through a launch scheme provided by a plugin, such as SMART App Launch: the user signs in with their identity provider and the patient is resolved through a governed lookup.
+- Plugins can provide launch schemes; plugins built for a newer SDK than the host are refused at install and at load.
+- Pipelines can derive a keyed hash from one or more fields, for example to key records on a surrogate instead of a sensitive identifier.
+- SMART App Launch is available as a launch scheme for rendered data products, through the SMART plugin.
+- A running pipeline can be cancelled while it fetches or delivers.
+- Record sources such as FHIR can keep the exact pages they received as lake evidence, when the entity keeps source bytes.
+- Owners can seal an entity as a read-only archive: writes are refused until it is unsealed, while reads, data products, exports and erasure remain possible.
+- OAuth2 client-credentials can authenticate with a signed client assertion (SMART Backend Services, private_key_jwt), and the credential view shows the public key to register.
+- Lake evidence carries a manifest with each part's SHA-256, size, media type, request URL (credentials removed), status and receive time, written once every part is present.
+- Data product launchers can let listed web origins run the launch with fetch() and insert the rendered page into their own page; the returned markup is sanitised and styled by the host app.
+- A data product launcher can turn a patient's national identifier into the record key the same way your pipelines do, so archives keyed on a protected surrogate open directly from a SMART launch.
+- Delivery bindings can send golden record changes into a message route, so any route recipient protocol can deliver them.
+- Plugins can keep a server's original bytes as evidence while ingesting records they derive from them.
+- An egress pipeline can deliver one message per record, so message targets such as HL7 over MLLP receive each record as its own acknowledged message.
+- A running pipeline can be cancelled while it fetches or delivers.
+- Pipeline health warns when a pipeline reads lookup data that changed after its last run and is not rerun on change; operators can acknowledge the warning with a reason.
+- Agents can check reference integrity per source: how many references resolve, are empty, are broken or point at deleted records, with the most common broken keys where your clearance allows.
+- get_lineage can trace a single field hop by hop, upstream or downstream, with step types and key columns, and it never names entities you can't read.
+- delivery bindings have a dead-letters view where you can retry or skip entries, and paused bindings are shown as paused.
+- sealing an entity as an archive is a header action, and sealed entities show a lock on the modelling canvas.
+- each pipeline run shows lookup match statistics per lookup step: matched and unmatched counts, what happened to unmatched rows, the most common unmatched values at your clearance, and lookup rows that were never used. They're also available through the API and the run_lookup_stats tool.
+
+## Improved
+
+- Lookup endpoints in the default Auto cache mode keep an in-memory replica when they fit the configured size, and node health reports a replica that cannot be kept.
+- Database schema upgrades of canonical stores run from one versioned set of migrations recorded in each store, instead of self-repairs on every start; a store that cannot be upgraded is reported unavailable and retried, and an administrator can verify and heal a store on demand.
+- Delivered change events of effective-dated records say why the record changed (moved-end, terminated or removed).
+- Node health warns when a long-open database transaction holds back change delivery and lookup freshness, and blocking diagnostics show which session holds it.
+- Each data product render records its outcome, output format, classification tier and stylesheet hash; a render that fails after its query is no longer recorded as a success.
+- Rendering limits for data products are configurable.
+- The data product preview renders every result set in its declared order and shows the clearance the whole document needs.
+- Saving a data product keeps unchanged result sets as they are and audits only what changed.
+- Listening receivers show their status per node, including a node that could not bind its port.
+- Node health lists every lookup replica a node holds, and a node that stops reporting keeps its last figures, marked stale.
+- Releasing a routing lane hands undelivered messages back promptly, also on a slow message server.
+- Data quality summaries, alerts and metrics include rows set aside before the merge, so quarantine and pass rates reflect them; existing rate alerts may fire on runs with such rows.
+- A launcher whose scheme settings are invalid is refused when it is saved, with the setting named, instead of failing at its first launch.
+- Per-signal OTLP endpoint, protocol, headers and timeout settings are honoured, and the HTTP default port is 4318.
+- The JSON-path format can treat a missing records array as an empty result.
+- Refused and cancelled data product and table-function calls are audited, and successful calls record their row count.
+- The delivery circuit breaker also stops a record that is delivered too often, reports it in node health, and on release delivers every held change in order.
+- A credential's usage now lists the data product launchers that use it, so revoking or rotating it shows every affected launcher.
+- Load results now count records that a later change to the same record replaced.
+- The delete directive of an incoming record no longer needs its own field-mapping entry.
+- An incremental SQL source without an initial bookmark now starts its first run from the beginning automatically.
+- Query results classify columns from subqueries, common table expressions and unions by the fields behind them, so fewer columns are withheld without reason, and every withheld column says why.
+- Agents can ask for a pipeline at summary, steps or full detail, so answers are smaller.
+- Entity dependencies show how each pipeline uses an entity (lookup, source, target or watch, with key columns) and whether a change reruns it.
+- Agents can filter aggregates with typed conditions, compare columns and count distinct values, within your clearance.
+- Entity dependencies list the columns a SQL source joins and filters on.
+- on phones, the navigation folds into a menu, so pages use the full screen width.
+
+## Fixed
+
+- The data lake's S3 connection no longer leaks connections on every call.
+- The data lake's streaming writer drains a backlog in full batches instead of one message per request.
+- A lake table whose commit failed after its metadata was written no longer stays blocked, and the same batch is no longer committed twice.
+- A node shuts down within two seconds of telemetry flushing even when its OpenTelemetry collector is unreachable; the flush timeout is now one deadline for all signals together (default 2000 ms).
+- The PRIMODEL_SHUTDOWN_* environment variables now take effect.
+- Worker and API nodes publish into message routes through NATS when it is configured, so entity changes, trigger files and SFTP files routed from a worker node are no longer lost, and dead-letter replay, channel purge and route-change broadcasts work from any node.
+- Recipient changes reach every routing node immediately.
+- A change stuck behind a failing row is no longer delivered several times to a route's recipients.
+- Rewinding a delivery binding replays its changes even within two minutes of their first delivery.
+- A data product parameter's AsOf source is no longer cleared when the product is deployed from model as code or saved in the editor.
+- Rendered data product requests refuse unknown parameters on every path, including launch links.
+- The audit log filter bar keeps a tidy layout at laptop widths.
+- Links between pages inside Primodel no longer reload the whole app.
+- On SQL Server, data product previews and renders treat literal-only columns as public instead of withholding them.
+- On a node without NATS, a route now reads messages handed to it by a listening receiver.
+- A message route restarted or resumed on the same node no longer holds up its waiting messages for up to 30 seconds.
+- Workers no longer stop when JetStream does not answer while setting up their streams, for example during a rolling update; the setup is retried and shown in node health until it succeeds.
+- A routing node that did not declare a channel no longer resets that channel's stream (partitions, retention, deduplication) to the defaults when it subscribes or publishes; it uses the stream as declared.
+- Node health no longer warns about low temp disk space for a brief dip at startup; it warns when free space stays low for a minute (configurable), and a full disk is still reported at once.
+- Plugins whose libraries load their own dependencies by name, such as the FHIR source, now run.
+- Paging over a JSON API stops at an empty last page instead of failing.
+- Rows set aside by a pipeline's validate or mapping step are counted on the run and listed in the entity's quarantine, instead of only in the dead-letter file.
+- A row set aside by a lenient data quality rule is counted once, as quarantined, instead of also as skipped.
+- Deploying a pipeline as code with a source adapter in the wrong slot is refused at deploy instead of failing at run time.
+- Deploying a pipeline as code with a source adapter in the wrong slot is refused at deploy instead of failing at run time.
+- Paging over an API that repeats its last page with changing metadata now stops at the repeat limit instead of looping.
+- On PostgreSQL, creating survivorship configs, applying schema changes or row policies no longer fails intermittently with "tuple concurrently updated".
+- With OTLP over HTTP (http/protobuf), traces, metrics and logs are sent to the standard /v1/traces, /v1/metrics and /v1/logs paths, so standard collectors receive them.
+- Rows that break only a warning or informational data quality rule are counted as flagged (they are applied), no longer as quarantined, so quarantined counts and rates count each row once; routed messages whose rows only carry warnings are no longer rejected.
+- A temporal-mode change that fails part-way no longer leaves or duplicates change events.
+- A failed delivery run shows why it failed, naming the host that could not be reached.
+- Changes to golden records from survivorship trigger pipelines that deliver on change.
+- Pipelines deployed as code with an interval schedule run on schedule.
+- The run list can be filtered by pipeline.
+- An enrich step set to clear unmatched values also clears the match field when it is the output.
+- Survivorship runs count golden rows that only carry warnings as flagged, not quarantined.
+- A Primodel process no longer freezes at start in a rare deadlock between telemetry diagnostics and metric setup.
+- Joining tables no longer raises a data product's required clearance because of columns it does not read.
+- A webhook receiver whose host name does not resolve is retried instead of dead-lettered after one attempt.
+- When one incremental load carries several changes to the same record, the last one now wins (including a delete after an update), instead of the delete being lost or the load failing.
+- An incremental SQL source whose query does not return its bookmark column now fails with a clear message instead of resending the same records on every run.
+- The first run of an incremental SQL source now records where it got to, so later runs read only newer rows.
+- Paging over an API that repeats its last page with changing metadata now stops at the repeat limit instead of looping.
+- A pipeline run interrupted by a database restart is retried instead of failing, so messages already acknowledged to the sender are no longer lost.
+- A pipeline whose receiver permanently refuses a message is no longer retried every two minutes; it waits for its data to change or for an operator, and the failure shows the receiver's reason.
+- A pipeline with a paused schedule no longer runs on data changes; resuming it runs it once if its data changed while paused.
+- Text searches on SQL Server treat a "[" as a literal character.
+- ingestion stays at the same speed as the history of ingestion jobs grows, instead of slowing down round after round.
+- diagrams no longer reset their pan and zoom whenever their data refreshes.
+- delivery dead letters are now cleaned up by retention instead of growing without limit.
+- nodes that start at the same time no longer risk waiting on each other during database migrations.
+- rows whose key is empty are no longer merged together during last-wins processing.
+
+## Security
+
+- A lookup endpoint whose data becomes classified or row-policy protected is dropped from every node's cache within seconds.
+- Erasing a record also stops any not-yet-published change events, bulk changesets and ingest changes from publishing it.
+- An OAuth2 access token cached for one credential is no longer served to another credential that shares its public settings.
+- Data product classification counts the filter columns of partial and filtered indexes, so such an index cannot lower a product's required clearance.
+- Aggregates over restricted fields or with restricted filters are now withheld for callers without clearance.
+- a plugin package that declares a different processor architecture is refused before any of its code runs.
+- get_lineage no longer shows query strings or credentials in endpoint addresses.
+- get_run and diagnose_run no longer reveal whether a run you may not read exists.
+
+**SBOM:** download from the [release page](https://github.com/primodel/releases/releases/tag/v10.3.0) — `primodel-10.3.0-linux-amd64.spdx.json` · `linux-arm64` · combined.
+
+**Signing key:** [`primodel.pub`](./primodel.pub) — verify offline (no Fulcio/Rekor access needed):
+```
+cosign verify --key primodel.pub ghcr.io/primodel/primodel:10.3.0
+```
+
 ## v10.2.0 — 2026-12-01
 
 ## New
