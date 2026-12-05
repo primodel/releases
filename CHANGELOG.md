@@ -1,3 +1,91 @@
+## v10.4.0 — 2026-12-05
+
+## New
+
+- the receivers list shows what each receiver's senders connect to (address and port, path or topic), and saving a receiver that would clash with another one's endpoint is refused.
+- message journeys show where each message arrived from: the sender's address, the identity it authenticated as, and whether it came over TLS. Journeys can be searched by address and identity.
+- every delivery binding setting can be edited on the entity's Change Events tab, including replay position, owned-field omission, loop breakers, labels and View bindings with their key mapping.
+- egress pipelines can present a client certificate (mutual TLS) from a stored certificate credential.
+- the pipeline description for agents lists each SQL step's input tables, join and filter keys, and where every output column comes from.
+- Entities can hold documents in Document and Document-list fields, stored encrypted per document in S3-compatible storage or on the filesystem.
+- Documents can be uploaded through a resumable upload API or a one-shot multipart request, and attached in the same write as the record.
+- Data products can return links to documents; each download checks the caller's access, is audited, and streams the decrypted file.
+- Retention policies per entity or domain reap or queue documents for review, counted from ingest or from a date field on the record.
+- Legal hold on a record protects its documents, and optionally those of referenced records, from reaping.
+- Model-as-code supports document fields and retention policies.
+- Pipelines can store files carried inside messages, such as attachments in FHIR resources, and files dropped together with a JSON metadata file, as documents on the record.
+- Plugin steps can convert or scan incoming files; a file flagged by a scanner is kept in quarantine and raises a data-quality warning on its record.
+- Plugins can store files as documents through the SDK, with the authority the pipeline was saved with.
+- Message targets can authenticate with OAuth2 client credentials.
+- AI agents can upload documents, attach them to existing records and read them through short-lived links, over MCP.
+- Documents in the web app: document fields in the designer, upload and replace on a record, an in-browser viewer, version history, retention policies, the review queue and legal holds.
+- AI agents can upload documents, attach them to existing records and read them through short-lived links, over MCP.
+- Documents in the web app: document fields in the designer, upload and replace on a record, an in-browser viewer, version history, retention policies, the review queue and legal holds.
+- An optional list of trusted proxies restricts which peers may set forwarded headers when TLS is offloaded.
+- Pipeline runs execute in parallel per target entity (ingest and survivorship) and per pipeline (egress), so a long export no longer delays ingestion; optional per-node and per-connection concurrency limits are available and unlimited by default.
+- Documents can be converted to PDF/A and validated, and per-field document transforms run on every upload path, with Ready, Quarantined and Failed outcomes that are never left processing.
+- Row import lets you map file columns to fields or ignore them, and save mappings per entity.
+- AI agents can create and update records through MCP, governed like any other write.
+- Auditors can check whether a given record key was erased.
+- Field mappings can be written as expressions, with functions, CASE, typed arithmetic and dates, checked as you type and compiled for speed; switch between chips and expressions with the Advanced toggle. Expressions work in pipelines, routes and pipeline-as-code.
+- Node health shows each Kafka connection as its own function, without ever withholding traffic.
+
+## Improved
+
+- forms stay a readable width on wide screens, with aligned mapping rows and controls sized to their content.
+- on phones, entity page actions and the change-event test panel lay out without overlapping.
+- a listening receiver is shown as running only once it is actually listening, and a port that's already in use is reported as a failure with the reason.
+- wide tables show a fade at the edge where more columns can be scrolled into view.
+- saving a pipeline checks it against the same rules as flow validation, and refuses an invalid flow with the rule's message. Pipelines already stored keep running; re-saving one that breaks a rule asks you to fix it first.
+- a credential on a delivery target or routing recipient that wouldn't use it is refused when you save. A routing recipient on plain HTTP never used its credential; saving one now says so.
+- when a routing partition moves to another node, its messages continue within milliseconds instead of after the acknowledgement timeout.
+- the pipeline, diagram and route editors, the routing topology and settings work at phone width.
+- Streaming pipelines show Active instead of Running, and their real state in the pipeline list.
+- Tables stay readable on phone-sized screens.
+- Loading effective-dated records into SQL Server is up to three times faster.
+- Message routing over Kafka handles more than twice the throughput, while keeping messages of one key in order.
+- Existing chip mappings run on the expression engine and are faster, with unchanged results.
+- The web app offers only the actions your permissions allow, shows the reason when an action is read-only, and explains a refused action.
+- Egress runs that move no records are listed, can be filtered out, and are skipped when nothing changed since the last export.
+- Egress log events carry the pipeline name and id.
+- A warning appears when a scheduled or on-change egress has no bookmark and would resend its whole selection.
+- Data-plane record paging returns a bounded page with a ceiling to carry back instead of failing while a write is in progress.
+
+## Fixed
+
+- the event scope chosen for an effective-dated entity's delivery binding is now saved, instead of always staying at both.
+- a domain Owner now sees the delivery targets they can use when adding a delivery binding.
+- a delivery binding's breaker for a record whose field keeps flipping between sources now trips even when other fields of the golden record have no recorded source.
+- A rotated or revoked credential on a message target takes effect within seconds, without a restart; a target that rejects stale credentials gets one retry with fresh ones.
+- Updating a record of an effective-dated entity through the REST API works again.
+- Updating a record of an effective-dated entity through the REST API works again.
+- Incremental egress, record cursors and survivorship no longer skip a row whose transaction was still open when a newer one committed.
+- A snapshot run no longer reads only the changes since the last run, which could remove records the source still had.
+- Reading a single record of an effective-dated entity returns the period in force.
+- Record writes reject unknown, key and mastered fields and wrongly typed values with a clear error instead of ignoring them.
+- The record form can edit records of effective-dated entities.
+- Malformed Json, Jsonb and Xml values are refused on ingest and on record writes.
+- A legal hold blocks deleting, erasing and bulk removal of held records, and an ingest run never removes a held record; the run reports how many it withheld.
+- Exported pipeline files use the same line endings on every server.
+- A golden change whose only difference is a lineage winner is no longer delivered as a change.
+- Time values in text output keep their seconds and no longer depend on the server's regional settings, so time-of-day fields can be written as expressions too.
+- Turning launch links off by removing the setting takes effect on every node within seconds.
+- After an upgrade or restart, routing health no longer shows routes as unknown because of the node that stopped; a node that stops cleanly removes its health record.
+
+## Security
+
+- plugin packages must declare the processor architectures they support, and a package that doesn't is refused before any of its code runs. Install plugins built with SDK 6.6 or later.
+- A document a scanner quarantined is never downloadable.
+- A document a scanner quarantined is never downloadable.
+- XML input from untrusted sources is bounded in size and depth, and DTDs are always refused.
+
+**SBOM:** download from the [release page](https://github.com/primodel/releases/releases/tag/v10.4.0) — `primodel-10.4.0-linux-amd64.spdx.json` · `linux-arm64` · combined.
+
+**Signing key:** [`primodel.pub`](./primodel.pub) — verify offline (no Fulcio/Rekor access needed):
+```
+cosign verify --key primodel.pub ghcr.io/primodel/primodel:10.4.0
+```
+
 ## v10.3.0 — 2026-12-03
 
 ## Breaking
