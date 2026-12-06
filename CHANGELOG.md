@@ -1,3 +1,37 @@
+## v10.5.0 — 2026-12-06
+
+## New
+
+- Stateful transport sessions keep their state and run on exactly one node, with a view and a reset for operators.
+- Lineage export to OpenLineage consumers through an installable plugin.
+- S3 connections can authenticate with the AWS identity Primodel runs as, and can assume a role.
+- Entity retention policies with relative expiry, history limits, soft-delete purge and an entity-wide hold.
+
+## Improved
+
+- The reference integrity check works across data stores.
+
+## Fixed
+
+- Deleting or erasing a record releases its documents for removal, also when the retention policy counts from a date on the record.
+- Documents are served from the storage they were stored in, and a removed document answers that it is gone.
+- Document links inside a launched page keep working, including after a login.
+- A routed message that has been settled no longer holds back later messages with the same key.
+- A mapped text value without a full date is no longer completed with today's date.
+- The pipeline canvas no longer jumps when it refits after loading.
+- Records removed by retention release their documents for removal.
+
+## Security
+
+- Document storage and the S3 connection test only reach hosts allowed by the egress allowlist.
+
+**SBOM:** download from the [release page](https://github.com/primodel/releases/releases/tag/v10.5.0) — `primodel-10.5.0-linux-amd64.spdx.json` · `linux-arm64` · combined.
+
+**Signing key:** [`primodel.pub`](./primodel.pub) — verify offline (no Fulcio/Rekor access needed):
+```
+cosign verify --key primodel.pub ghcr.io/primodel/primodel:10.5.0
+```
+
 ## v10.4.0 — 2026-12-05
 
 ## New
