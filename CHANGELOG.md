@@ -1,3 +1,20 @@
+## v10.6.0 — 2026-12-06
+
+## New
+
+- Routing settings that take a message path for EDIFACT or HL7 v2 offer a guided path builder with a preview against a sample message.
+
+## Improved
+
+- Background reconcilers no longer log a line every pass when nothing changed.
+
+**SBOM:** download from the [release page](https://github.com/primodel/releases/releases/tag/v10.6.0) — `primodel-10.6.0-linux-amd64.spdx.json` · `linux-arm64` · combined.
+
+**Signing key:** [`primodel.pub`](./primodel.pub) — verify offline (no Fulcio/Rekor access needed):
+```
+cosign verify --key primodel.pub ghcr.io/primodel/primodel:10.6.0
+```
+
 ## v10.5.0 — 2026-12-06
 
 ## New
