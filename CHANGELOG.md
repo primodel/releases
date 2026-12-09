@@ -1,3 +1,72 @@
+## v10.7.0 — 2026-12-09
+
+## New
+
+- Zstandard and Brotli decompression for ingestion, with automatic detection of compressed files on HTTP and S3 sources.
+- Lake Parquet files can be written with Zstandard compression.
+- An operator can skip a failed delivery window that a target refuses for good, so later records are delivered again.
+- Entity data retention with policies, legal holds and a preview, on PostgreSQL and SQL Server.
+- Lineage can be exported as OpenLineage, configured in Settings without a restart.
+- S3 connections can use the host's AWS identity or assume a role, behind an opt-in and a permission.
+- A JSON source can read each record's version from a path in the record, so write-backs to that system only apply when nothing changed there since the read.
+
+## Improved
+
+- Saving a route warns when a retry edge on a delivery step can never act as a failover.
+- Pipelines that run on change start as soon as the change is committed, and get one signal per change rather than one per record.
+- Pipeline runs no longer wait between runs, so single-message pushes drain much faster.
+- Lower memory use after bursts of pushed messages and while reading large staging files.
+- A delivery run that partly fails retries only the records that failed.
+- Route steps show their own icons and what they are set up to do, such as the entity a lookup reads.
+- Delivery to a throttling target waits for the time the target asks for (Retry-After) instead of failing and retrying blindly.
+- An Integrator can now switch change-event delivery on or off for a domain; it no longer needs the Owner role.
+- Quarantine shows the rows of one duplicate-key group together and resolves them together.
+
+## Fixed
+
+- A node no longer shuts down when the message transport answers slowly; background work retries and the node reports itself degraded.
+- A golden record no longer stays stale when its merge run overlapped a long-running write; the run is retried and says why.
+- An incremental SQL read that renames the bookmark column no longer skips a row whose transaction was still open.
+- Run now and retry are never dropped as already covered by a later run.
+- A failed on-change delivery no longer retries forever: temporary failures back off, and a permanent refusal stops with its reason.
+- Two source rows with the same key no longer fail the whole ingest run.
+- A pushed run can no longer be superseded and lose its payload.
+- Routed ingest keeps the bronze export and quarantines what the data quality rules set aside.
+- A change made in a source system right after its own write-back is no longer suppressed as an echo.
+- A node waiting for the startup migration or the identity recovery lock now waits instead of failing.
+- Effective-dated lookups no longer report the lookup as unavailable under load on SQL Server.
+- Removing a data store that something still uses now says what blocks it instead of failing with an internal error.
+- The lineage of a route now links to the entities its steps read and write.
+- A write-back to a source system no longer overwrites an edit made there since Primodel last read it.
+- A source that may have been cut short by its server, such as a FHIR server that ignores paging, now puts a warning on the run and in node health instead of returning part of the data silently.
+- A delivery target that cannot be set up is now held and shown in node health with its cause, instead of failing silently on every attempt.
+- Two rows with the same key in one load no longer fail the whole run; they go to quarantine as one duplicate-key group.
+- A change made in a source system right after Primodel wrote to it is no longer mistaken for Primodel's own echo after a restart or a node handover, and a write that cannot be recorded is shown in node health.
+- When a record is delivered to several systems, only the system the record came from counts as its echo, so a real change from another system is no longer skipped or sent twice.
+- A record that Primodel read before it began tracking source versions now gets its version on the next read, even if its content is unchanged, so a write-back to the source no longer overwrites an edit made there.
+- A history table can be loaded with several versions of a key at once, keeping the source's version numbers; before, intermediate versions could be lost or quarantined.
+- A change written back to a system through a route that splits messages is no longer sent back to the system it came from.
+- A change written back to a system no longer overwrites an edit made there in the meantime when the change was produced before that edit arrived.
+- Primodel's own writes read back from a system no longer trip the per-record circuit breaker.
+- A system that returns the same version for a write that changed nothing is no longer reported as not advancing versions.
+- A short database outage pauses a route instead of failing its messages, including when the database stops answering and a call hangs until the step's time limit.
+- The delivery dead-letter list shows letters waiting for action, newest first, and pages through the rest; resolved letters show when asked for by status.
+- A stopped automatic replay stays visible in node health until someone acts on it.
+- A large burst of queued runs drains quickly instead of slowing down as the queue grows.
+- An S3 connection to AWS no longer needs a service URL, can assume a role, and says why the ambient AWS identity is unavailable when an operator hasn't enabled it.
+
+## Security
+
+- Decompression is capped by output size and expansion ratio, including zip input, so a crafted archive cannot exhaust memory or disk.
+- Delivery errors and logs no longer include the text a partner system sends back, which could repeat personal data.
+
+**SBOM:** download from the [release page](https://github.com/primodel/releases/releases/tag/v10.7.0) — `primodel-10.7.0-linux-amd64.spdx.json` · `linux-arm64` · combined.
+
+**Signing key:** [`primodel.pub`](./primodel.pub) — verify offline (no Fulcio/Rekor access needed):
+```
+cosign verify --key primodel.pub ghcr.io/primodel/primodel:10.7.0
+```
+
 ## v10.6.0 — 2026-12-06
 
 ## New
