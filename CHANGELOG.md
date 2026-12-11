@@ -1,3 +1,43 @@
+## v11.0.0 — 2026-12-11
+
+## Breaking
+
+- Updates to table functions, webhooks and data products through the API must send the version or allowlist that was read; an update without it is refused with an error naming the field.
+
+## New
+
+- System Administrators can find external vault secrets left behind by earlier versions and delete them; each is re-checked against credentials before deletion, and every deletion is audited. Supported on AWS Secrets Manager, Azure Key Vault and HashiCorp Vault.
+- System Administrators can list vault secrets still owed a delete and give one up with a reason, audited.
+
+## Fixed
+
+- Deleting a data store now also removes the grants scoped to its domains.
+- Deleting a data domain that data products or registered functions still use now returns a clear 409 naming them, instead of a database error.
+- Deleting a clearance tier that people are still cleared to now returns a clear 409 instead of a database error.
+- Deleting a credential, or a data store that owns credentials, now guarantees the matching external vault entry is deleted: the delete is recorded in the same transaction and a background worker retries it until the vault confirms. Stuck deletions show in node health as vault-cleanup, and each successful deletion is audited. Before this, deleting a credential never removed its vault entry.
+- On SQL Server, a store that goes away or a command that times out pauses a route instead of sending messages to dead letters.
+- Deleting a data store now also removes the grants and API client scopes on its domains and entities, and a System Administrator can remove grants that earlier versions left on deleted scopes.
+- A multi-source ingest into a table that does not have the observed-version columns yet no longer fails with 'missing an expected column'.
+- On the Extensions and drivers page, the Install and other actions are visible again on narrower screens; long descriptions and licences wrap instead of widening the table.
+- A failed update of a data product no longer leaves it without its result columns or child result sets.
+- An allowlist change and its audit entry are now saved together, so a failed audit write no longer leaves an unaudited change.
+- A fresh installation no longer logs "Ingest backlog snapshot refresh failed" every 15 seconds before the first ingest; the backlog reads as empty until then.
+- A grant can no longer outlive the data domain, data store, connection, route group or person it names, even when it is created while that is being deleted.
+
+## Security
+
+- Updated .NET components to fix a denial-of-service vulnerability where crafted JSON or CBOR input could consume excessive CPU.
+- A delivery already in progress could still send a record's values after the record was erased. Erasing a record now stops every delivery of its key before the data is removed: when an erase completes, no node sends that record's values afterwards. If a delivering node does not confirm in time, the erase returns 202 pending, the key stays blocked and the erase completes in the background; node health shows it as delivery-erasure.
+- A stale save can no longer restore someone removed from an allowlist. Table function, webhook and data product saves, model deploys and the allowlist editors now change an allowlist only if it is still what the caller read; otherwise the change is refused and asks you to reload (or to re-plan the deploy). Model exports now record each data product and lookup endpoint allowlist as it was read, and a deploy from an older export (or from a file made before this release) is refused for allowlist changes and asks you to export again; its other changes still deploy.
+- Updated .NET libraries (Microsoft.Bcl.Cryptography and System.Formats.Cbor 11.0.1) and the container runtime (aspnet 11.0.101) for CVE-2026-128145, a denial-of-service vulnerability.
+
+**SBOM:** download from the [release page](https://github.com/primodel/releases/releases/tag/v11.0.0) — `primodel-11.0.0-linux-amd64.spdx.json` · `linux-arm64` · combined.
+
+**Signing key:** [`primodel.pub`](./primodel.pub) — verify offline (no Fulcio/Rekor access needed):
+```
+cosign verify --key primodel.pub ghcr.io/primodel/primodel:11.0.0
+```
+
 ## v10.7.1 — 2026-12-09
 
 ## Fixed
